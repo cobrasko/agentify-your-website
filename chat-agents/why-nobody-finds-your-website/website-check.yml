@@ -1,6 +1,6 @@
 # Checks once a month why nobody finds your website and writes the result into an issue of your repository.
 # It reads and writes a report. It changes nothing on your website.
-# Needs the secret OPENAI_API_KEY. From Agentify your website, MIT licence: https://carndt.de
+# Needs the secret OPENAI_API_KEY. From Agentify your website, MIT licence: https://carndt.de/?utm_source=agent-repo
 name: Website check
 
 on:
@@ -127,5 +127,5 @@ jobs:
         run: |
           # An @ from a web page must not notify anybody.
           sed 's/@/@\xe2\x80\x8b/g' report.md | head -c 60000 > issue.md
-          printf '\n\n---\nMade with the free agent from https://carndt.de/copy/#every-month. Look there for a newer version.\n' >> issue.md
+          printf '\n\n---\nMade with the free agent from https://carndt.de/copy/?utm_source=agent-repo#every-month. Look there for a newer version.\n' >> issue.md
           gh issue create --repo "$GITHUB_REPOSITORY" --title "Website check $(date -u +%F)" --body-file issue.md

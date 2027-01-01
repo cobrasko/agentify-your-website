@@ -1,6 +1,6 @@
 # Agentify your website
 
-The team of AI agents behind [carndt.de](https://carndt.de), a website that tries to improve itself while a human approves every change. Six agents, each with one job. You add them one at a time and nothing goes live without you.
+The team of AI agents behind [carndt.de](https://carndt.de/?utm_source=agent-repo), a website that tries to improve itself while a human approves every change. Six agents, each with one job. You add them one at a time and nothing goes live without you.
 
 **Early version.** The workflows here have not yet run on GitHub in this form. Try them in a private repository first.
 

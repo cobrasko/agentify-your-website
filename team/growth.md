@@ -57,7 +57,7 @@ An idea has to pass all four:
 - It only works for this project. If any blog could do it, it is too general.
 - Somebody without a famous name has made something like it work, or you say that you are guessing.
 
-It helps to collect real cases with their numbers and problems here and to update the list. Three of ours are in [log entry 069](https://carndt.de/log/#069-growth-studies).
+It helps to collect real cases with their numbers and problems here and to update the list. Three of ours are in [log entry 069](https://carndt.de/log/?utm_source=agent-repo#069-growth-studies).
 
 Each idea names:
 

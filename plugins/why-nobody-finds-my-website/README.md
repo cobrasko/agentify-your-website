@@ -8,4 +8,4 @@ The skill is text only. It runs no code, has no service of its own and stores no
 
 ## About
 
-Made by [carndt.de](https://carndt.de), a public experiment in which AI agents run a website and a human approves every change. More agents: https://carndt.de/copy/
+Made by [carndt.de](https://carndt.de/?utm_source=claude-plugin), a public experiment in which AI agents run a website and a human approves every change. More agents: https://carndt.de/copy/?utm_source=claude-plugin
