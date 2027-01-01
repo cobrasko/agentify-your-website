@@ -1,0 +1,255 @@
+# QA checks a pull request once it is ready and comments a verdict. It cannot change code or merge.
+# Needs the secret CLAUDE_CODE_OAUTH_TOKEN. QA_PRIVATE_TERMS is optional. Setup: docs/setup-qa.md
+name: QA
+
+on:
+  pull_request:
+    # A push (synchronize) starts no review by the agent. The measurements run again, which costs no tokens,
+    # and the old verdict is marked as outdated. To check again,
+    # set the pull request to draft and back to ready, or start this workflow by hand.
+    types: [opened, synchronize, reopened, ready_for_review]
+  # To run a check by hand. Choose the branch of the pull request and enter its number.
+  workflow_dispatch:
+    inputs:
+      pull:
+        description: Number of the pull request that belongs to this branch
+        required: true
+
+# A newer check makes the running one pointless. A push alone must not stop it, so it has its own group.
+concurrency:
+  group: qa-${{ inputs.pull || github.event.pull_request.number }}${{ github.event.action == 'synchronize' && '-push' || '' }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  # Runs the code of the pull request, so this job has no secrets.
+  measure:
+    name: Measure
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/qa/measure.mjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: qa-report
+          path: qa-report
+
+  # Reads the pull request with the secrets at hand, so this job never runs its code.
+  # The job description and the scripts come from main, so a pull request cannot soften its own check.
+  review:
+    name: Review
+    outputs:
+      # The verdict as it stands in the comment, also when the agent failed. Empty if there is no comment.
+      written: ${{ steps.comment.outputs.verdict }}
+    needs: measure
+    if: ${{ !cancelled() && !github.event.pull_request.draft && github.event.action != 'synchronize' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Is QA set up?
+        id: setup
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          # The terminal shows the token on two lines, so copying it adds a line break. That is removed here.
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
+          if [ -n "$TOKEN" ] && [ -f .claude/skills/qa/SKILL.md ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::add-mask::$TOKEN"
+            echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+            if ! [[ "$TOKEN" =~ ^sk-ant-oat[0-9]+-[A-Za-z0-9_-]{60,}$ ]]; then
+              echo "::warning::CLAUDE_CODE_OAUTH_TOKEN does not look like a complete token from claude setup-token (starts with sk-ant-oat, about 108 characters)."
+            fi
+          else
+            echo "::warning::The QA agent did not run. It needs CLAUDE_CODE_OAUTH_TOKEN and its job description on main, see docs/setup-qa.md."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.setup.outputs.ready
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        if: steps.setup.outputs.ready
+        continue-on-error: true
+        with:
+          name: qa-report
+          path: qa-input/report
+
+      - name: Collect the material
+        if: steps.setup.outputs.ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: repos/${{ github.repository }}/pulls/${{ inputs.pull || github.event.pull_request.number }}
+          BASE: origin/${{ github.event.repository.default_branch }}
+          QA_PRIVATE_TERMS: ${{ secrets.QA_PRIVATE_TERMS }}
+        run: |
+          mkdir -p qa-input
+          # Asked for again here, so that a repeated run sees an edited description.
+          gh api "$PULL" --jq '"# \(.title)\n\n\(.body // "")\n\n## Commits\n"' > qa-input/pull-request.md
+          git -C pr log --format='%s%n%n%b' "$BASE..HEAD" >> qa-input/pull-request.md
+          git -C pr diff "$BASE...HEAD" -- . ':!package-lock.json' > qa-input/diff.patch
+          # Every single commit counts here, because git keeps what a later commit removes.
+          git -C pr log -p --format= "$BASE..HEAD" > "$RUNNER_TEMP/commits.patch"
+          node scripts/qa/private-terms.mjs qa-input/private-terms.json qa-input/pull-request.md "$RUNNER_TEMP/commits.patch"
+          # Rules inside the pull request are material to read, not rules to follow.
+          if [ -f pr/CLAUDE.md ]; then mv pr/CLAUDE.md pr/CLAUDE.md.txt; fi
+          if [ -d pr/.claude ]; then mv pr/.claude pr/claude-files; fi
+
+      # The action brings an older Claude Code and the 5.6 models need 2.1.354 or newer. Remove this step once the action has caught up.
+      - name: Install Claude Code
+        id: claude
+        if: steps.setup.outputs.ready
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.355
+          echo "path=$(command -v claude)" >> "$GITHUB_OUTPUT"
+
+      # Sonnet for texts and small changes, Opus for code and large ones. If the script fails, Opus.
+      - name: Pick the model
+        id: model
+        if: steps.setup.outputs.ready
+        env:
+          BASE: origin/${{ github.event.repository.default_branch }}
+        run: |
+          model=$(git -C pr diff --numstat --no-renames "$BASE...HEAD" | node scripts/qa/model.mjs) || model=claude-opus-5-6
+          echo "name=${model:-claude-opus-5-6}" >> "$GITHUB_OUTPUT"
+
+      - name: Ask the agent
+        id: agent
+        if: steps.setup.outputs.ready
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ steps.setup.outputs.token }}
+          path_to_claude_code_executable: ${{ steps.claude.outputs.path }}
+          github_token: ${{ github.token }}
+          # The Developer and Growth start QA with the token of the workflow.
+          allowed_bots: github-actions
+          prompt: /qa
+          # The agent can only read files in this folder. Everything else is refused.
+          # Seven points. Up to nine are accepted, so that you can add your own.
+          claude_args: |
+            --model ${{ steps.model.outputs.name }}
+            --permission-mode default
+            --max-turns 90
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Agent"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["verdict","summary","points","findings"],"properties":{"verdict":{"enum":["ready","ready_with_notes","do_not_merge"]},"summary":{"type":"string"},"points":{"type":"array","minItems":7,"maxItems":9,"items":{"type":"object","additionalProperties":false,"required":["name","result","note"],"properties":{"name":{"type":"string"},"result":{"enum":["ok","issue","not_checked"]},"note":{"type":"string"}}}},"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["severity","where","impact","suggestion"],"properties":{"severity":{"enum":["blocker","note"]},"where":{"type":"string"},"impact":{"type":"string"},"suggestion":{"type":"string"}}}}}}'
+
+      # The action hides everything the agent printed. If it failed, only the error message is shown.
+      - name: Why did the agent fail?
+        id: cause
+        if: steps.agent.outcome == 'failure'
+        env:
+          LOG: ${{ steps.agent.outputs.execution_file || format('{0}/claude-execution-output.json', runner.temp) }}
+        run: |
+          cause=$(jq -r '[.. | objects | select(.type? == "result" and .is_error == true) | .result // empty] | last // empty' "$LOG" | tr '\n' ' ' | cut -c 1-300) || true
+          echo "::warning::Error message of the agent: ${cause:-none}"
+          echo "cause=$cause" >> "$GITHUB_OUTPUT"
+
+      - name: Write the comment
+        id: comment
+        if: steps.setup.outputs.ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW: ${{ steps.agent.outputs.structured_output }}
+          CAUSE: ${{ steps.cause.outputs.cause }}
+          MODEL: ${{ steps.model.outputs.name }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXECUTION_LOG: ${{ steps.agent.outputs.execution_file || format('{0}/claude-execution-output.json', runner.temp) }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ inputs.pull || github.event.pull_request.number }}/comments
+        run: |
+          # The earlier comment holds the token counts of earlier runs.
+          id=$(gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- agentify-qa -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" --jq .body > "$RUNNER_TEMP/previous.md"; fi
+          verdict=$(node scripts/qa/comment.mjs qa-input/report/report.json qa-input/private-terms.json "$RUNNER_TEMP/comment.md" "$RUNNER_TEMP/previous.md")
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.comment.outputs.verdict
+        with:
+          name: qa-comment
+          path: ${{ runner.temp }}/comment.md
+
+  # The only job that can write to the pull request. It contains no AI and only passes the text on.
+  comment:
+    name: Comment
+    needs: review
+    if: ${{ !cancelled() && needs.review.outputs.written }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: qa-comment
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERDICT: ${{ needs.review.outputs.written }}
+          PULL: repos/${{ github.repository }}/pulls/${{ inputs.pull || github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ inputs.pull || github.event.pull_request.number }}/comments
+        run: |
+          # Somebody may have pushed while the agent was reading.
+          if [ "$(gh api "$PULL" --jq .head.sha)" != "$COMMIT" ]; then
+            sed -i '/^## QA: /a \\n> **Changes arrived during the review that QA has not seen.**' comment.md
+          fi
+          # One comment per pull request, rewritten by every check.
+          id=$(gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- agentify-qa -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh api "$COMMENTS" -F body=@comment.md --silent
+          fi
+          # A red cross next to the pull request, in case nobody reads the comment.
+          [ "$VERDICT" != do_not_merge ]
+
+  # A push after the check: the verdict stays, but it says that it is outdated. No AI, so it costs no tokens.
+  outdated:
+    name: Mark verdict as outdated
+    if: github.event.action == 'synchronize' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PULL/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- agentify-qa -->"))) | .id' | head -n 1)
+          if [ -z "$id" ]; then exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/issues/comments/$id" --jq .body > comment.md
+          if ! grep -q 'Since this review' comment.md; then
+            sed -i '/^## QA: /a \\n> **Since this review there are changes QA has not seen.** To check again, convert the pull request to draft and mark it ready.' comment.md
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --silent
+          fi
+          # A push must not turn a red cross green while nobody has looked at the repair.
+          ! grep -q '^## QA: Do not merge' comment.md

@@ -1,0 +1,36 @@
+name: I tried an agent
+description: Say what worked and what was wrong.
+title: "Feedback: "
+body:
+  - type: markdown
+    attributes:
+      value: "**Everything you write here is public.** Leave out names, addresses, email addresses, keys, passwords, customer data and screenshots that show any of them."
+  - type: dropdown
+    attributes:
+      label: Which agent?
+      options:
+        - QA (GitHub)
+        - Another agent of the team
+        - Why nobody finds your website
+        - Ready for AI agents?
+        - First impression check
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Which AI did you use?
+      placeholder: ChatGPT, Gemini, Claude or another, in a chat or on GitHub
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What worked?
+  - type: textarea
+    attributes:
+      label: What was wrong or unclear?
+  - type: checkboxes
+    attributes:
+      label: Before you send
+      options:
+        - label: There is nothing private in this text.
+          required: true
