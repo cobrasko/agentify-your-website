@@ -1,0 +1,8 @@
+{
+  "name": "why-nobody-finds-my-website",
+  "version": "1.0.0",
+  "description": "Finds out why few people reach a website through search and says what to fix first, in plain words.",
+  "author": { "name": "Constantin Arndt", "url": "https://carndt.de" },
+  "homepage": "https://carndt.de/copy/",
+  "license": "MIT"
+}

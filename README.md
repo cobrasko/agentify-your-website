@@ -24,6 +24,8 @@ Start with [QA](docs/setup-qa.md). It only reads and comments, so the worst it c
 - The code of your website in a GitHub repository. If your pages live in the database of a system such as a shop or site builder, the agents cannot see or change them. Shopify can [connect themes to GitHub](https://shopify.dev/docs/storefronts/themes/tools/github), but not your products or page content.
 - A Claude subscription. The workflows run on Claude. The job descriptions are plain text and can be used with other AI, but then you have to build the workflow yourself.
 
+Want it as a skill? [Why nobody finds my website](plugins/why-nobody-finds-my-website/) comes as a plugin: `npx skills add cobrasko/agentify-your-website`.
+
 No GitHub? Start with the [chat agents](chat-agents/). You paste a text into ChatGPT, Gemini or Claude.
 
 ## What the team has done so far and what not
