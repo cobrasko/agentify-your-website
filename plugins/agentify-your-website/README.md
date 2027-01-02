@@ -2,7 +2,7 @@
 
 First checks whether your website is ready, on any system. Then sets up AI agents for a website whose code is on GitHub. QA checks every change. The Developer builds what you approved. Growth writes one text a week. Nothing goes live until you merge it.
 
-**Early version.** Tried: the check script on test pages and one live website, and the setup on a local test website. Not yet tried: a whole run of the check with Claude, any WordPress or Shopify site, and the agent workflows on GitHub in this form.
+**Early version.** Tried: the check script on test pages and one live website, and the setup on a local test website. Not yet tried: a whole run of the check or the building guide with Claude, any WordPress or Shopify site, and the agent workflows on GitHub in this form.
 
 ## Use it
 
@@ -20,6 +20,7 @@ Then say "Check my website" or "Agentify my website". The steps work alone or to
 | readiness-check | Checks fixed [rules](skills/readiness-check/rules.md) and writes a report |
 | readiness-fix | Fixes one finding, as code or as clicks for your system |
 | readiness-decide | Agentify, stay or rebuild, with fitting [tools](skills/readiness-decide/tools.md) |
+| build-website | Building guide for a new site or a rebuild, with [tools](skills/build-website/tools.md) |
 | agentify-your-website | Sets up the agents |
 
 Without the plugin, copy the [prompts](../../prompts/).

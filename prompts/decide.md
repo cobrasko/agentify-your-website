@@ -9,7 +9,7 @@ Talk in the user's language and in plain words.
 3. Recommend exactly one:
    - **Agentify now:** the code is in a GitHub repository of their personal account and they have a Claude subscription. Next: the prompt "agentify".
    - **Stay in your system:** shop, booking, payments, logins or many apps in WordPress, Shopify or a builder. Use the check and apply the suggestions.
-   - **Rebuild:** only when all are true: few pages, none of the functions above, they want to change it often and the system stops them from fixing findings. Keep the addresses or redirect them, and measure before and after.
+   - **Rebuild:** only when all are true: few pages, none of the functions above, they want to change it often and the system stops them from fixing findings. Keep the addresses or redirect them, and measure before and after. Next: the prompt "build".
 4. Say what speaks against your recommendation, and that these limits are a judgement: a move to a new system has not been tested by this project.
 5. Name at most three tools from the list below that fit what is missing. Say for each whether it is in use or only looked up.
 

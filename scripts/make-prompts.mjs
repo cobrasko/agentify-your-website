@@ -25,8 +25,16 @@ export function prompts() {
   let decide = body('readiness-decide');
   decide = swap(decide, 'Read `readiness-report.md` if it exists, else run the skill `readiness-check` first or ask', 'Ask for the report of the check, else ask');
   decide = swap(decide, 'the skill `agentify-your-website`', 'the prompt "agentify"');
+  decide = swap(decide, 'the skill `build-website`', 'the prompt "build"');
   decide = swap(decide, 'from [tools.md](tools.md)', 'from the list below');
+  let build = body('build-website');
+  build = swap(build, 'Go on with the skill `readiness-check`.', 'Go on with the prompt "check".');
+  build = swap(build, 'Use `readiness-check` and `readiness-fix`.', 'Use the prompts "check" and "fix".');
+  build = swap(build, 'Then run `readiness-check`.', 'Then use the prompt "check".');
+  build = swap(build, 'Offer the skill `agentify-your-website`.', 'Offer the prompt "agentify".');
+  build = swap(build, 'are in [tools.md](tools.md)', 'follow below');
   return {
+    'build.md': `${head}${build}\n${file('build-website/tools.md')}`,
     'check.md': `${head}${check}\n${file('readiness-check/rules.md')}`,
     'fix.md': head + fix,
     'decide.md': `${head}${decide}\n${file('readiness-decide/tools.md')}`,
