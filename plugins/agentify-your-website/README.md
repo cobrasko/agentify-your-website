@@ -2,7 +2,7 @@
 
 First checks whether your website is ready, on any system. Then sets up AI agents for a website whose code is on GitHub. QA checks every change. The Developer builds what you approved. Growth writes one text a week. Nothing goes live until you merge it.
 
-**Early version.** The setup was tried locally on a test website. The workflows have not yet run on GitHub in this form.
+**Early version.** Tried: the check script on test pages and one live website, and the setup on a local test website. Not yet tried: a whole run of the check with Claude, any WordPress or Shopify site, and the agent workflows on GitHub in this form.
 
 ## Use it
 
