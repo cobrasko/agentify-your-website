@@ -4,7 +4,7 @@ The team of AI agents behind [carndt.de](https://carndt.de/?utm_source=agent-rep
 
 **Early version.** The workflows here have not yet run on GitHub in this form. Try them in a private repository first.
 
-## Let your assistant set it up
+## Let Claude set it up
 
 In Claude Code:
 
@@ -13,14 +13,7 @@ In Claude Code:
 /plugin install agentify-your-website@agentify-your-website
 ```
 
-In Codex:
-
-```
-codex plugin marketplace add cobrasko/agentify-your-website
-codex plugin add agentify-your-website@agentify-your-website
-```
-
-Then say "Agentify my website". The [plugin](plugins/agentify-your-website/) copies QA, the Developer and Growth into your repository and walks you through the settings. The agents themselves run on Claude.
+Then say "Agentify my website". The [plugin](plugins/agentify-your-website/) copies QA, the Developer and Growth into your repository and walks you through the settings.
 
 ## The team
 

@@ -14,7 +14,7 @@ Talk in the user's language and in plain words. Explain each technical word once
 Find out before you change anything:
 
 - The website's code is in a GitHub repository that belongs to the user's personal account. In an organisation the Developer never starts. Pages that live only in the database of a shop or site builder cannot be changed by these agents.
-- The agents run in GitHub Actions on Claude. They need a Claude subscription, also if you are a different assistant.
+- The agents run in GitHub Actions on Claude. They need a Claude subscription.
 - You can read and write the repository and run commands. If you cannot, say so and point to https://github.com/cobrasko/agentify-your-website/blob/main/docs/setup-qa.md instead.
 
 Say that this is an early version: the workflows have not yet run on GitHub in this form. A private repository is the safe place to try them.

@@ -15,16 +15,9 @@ In Claude Code:
 
 Then say: "Agentify my website."
 
-In Codex:
-
-```
-codex plugin marketplace add cobrasko/agentify-your-website
-codex plugin add agentify-your-website@agentify-your-website
-```
-
 ## You need
 
-A GitHub repository of your own with the website's code. A Claude subscription, because the agents run on Claude, whichever assistant sets them up. Use counts against your subscription and your GitHub Actions minutes.
+A GitHub repository of your own with the website's code. A Claude subscription, because the agents run on Claude. Use counts against your subscription and your GitHub Actions minutes.
 
 ## What it does with your data
 
