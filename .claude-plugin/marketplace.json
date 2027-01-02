@@ -1,0 +1,12 @@
+{
+  "name": "agentify-your-website",
+  "owner": { "name": "Constantin Arndt" },
+  "metadata": { "description": "Agents for a website that lives on GitHub, from carndt.de." },
+  "plugins": [
+    {
+      "name": "agentify-your-website",
+      "source": "./plugins/agentify-your-website",
+      "description": "Sets up AI agents for a website that lives on GitHub. You decide what goes live."
+    }
+  ]
+}

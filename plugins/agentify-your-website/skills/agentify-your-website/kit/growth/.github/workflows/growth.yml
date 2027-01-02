@@ -1,0 +1,157 @@
+# Finishes one text a week and collects the pieces in one pull request. It publishes nothing.
+# Off until you set the repository variable ENABLE_GROWTH to true. Needs the secret CLAUDE_CODE_OAUTH_TOKEN.
+name: Growth
+
+on:
+  schedule:
+    - cron: '23 3 * * 1' # Mondays
+  workflow_dispatch:
+    inputs:
+      task:
+        description: A single task. Leave empty for the weekly piece
+        required: false
+
+concurrency:
+  group: growth
+
+permissions: {}
+
+jobs:
+  # Contains the AI. It cannot write to GitHub and has no shell.
+  work:
+    name: Work
+    if: >-
+      vars.ENABLE_GROWTH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      work: ${{ steps.collect.outputs.work }}
+      pull: ${{ steps.collect.outputs.pull }}
+      ref: ${{ steps.collect.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Collect the material
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TASK: ${{ inputs.task }}
+          GROWTH_PATHS: ${{ vars.GROWTH_PATHS }}
+        run: node scripts/team/growth.mjs collect
+      - uses: actions/checkout@v7
+        if: steps.collect.outputs.work == 'true'
+        with:
+          ref: ${{ steps.collect.outputs.ref || github.event.repository.default_branch }}
+          path: site
+          persist-credentials: false
+
+      - name: Install Claude Code
+        id: claude
+        if: steps.collect.outputs.work == 'true'
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.355
+          echo "path=$(command -v claude)" >> "$GITHUB_OUTPUT"
+
+      - name: Read the token
+        id: token
+        if: steps.collect.outputs.work == 'true'
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          TOKEN=$(printf '%s' "$TOKEN" | tr -d '[:space:]')
+          [ -n "$TOKEN" ] || { echo "The secret CLAUDE_CODE_OAUTH_TOKEN is missing."; exit 1; }
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Seal what the agent must not touch
+        id: seal
+        if: steps.collect.outputs.work == 'true'
+        run: echo "print=$(find scripts .claude agent-input site/.git/config site/.git/hooks -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c 1-64)" >> "$GITHUB_OUTPUT"
+
+      - name: Ask the agent
+        id: agent
+        if: steps.collect.outputs.work == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ steps.token.outputs.token }}
+          path_to_claude_code_executable: ${{ steps.claude.outputs.path }}
+          github_token: ${{ github.token }}
+          allowed_bots: github-actions
+          prompt: /growth
+          claude_args: |
+            --model claude-sonnet-5-6
+            --permission-mode default
+            --max-turns 60
+            --allowedTools "WebSearch,Edit(site/**)"
+            --disallowedTools "Bash,NotebookEdit,WebFetch,Agent"
+            --json-schema '{"type":"object","additionalProperties":false,"required":["title","summary"],"properties":{"title":{"type":"string"},"summary":{"type":"string"}}}'
+
+      - name: Did the agent stay in its folder?
+        if: steps.collect.outputs.work == 'true' && steps.agent.outcome == 'success'
+        env:
+          PRINT: ${{ steps.seal.outputs.print }}
+        run: |
+          now=$(find scripts .claude agent-input site/.git/config site/.git/hooks -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c 1-64)
+          [ "$now" = "$PRINT" ] || { echo "Files outside the work folder changed. Nothing is handed over."; exit 1; }
+
+      - name: Check and pack the work
+        if: steps.collect.outputs.work == 'true'
+        env:
+          RESULT: ${{ steps.agent.outputs.structured_output }}
+          GROWTH_PATHS: ${{ vars.GROWTH_PATHS }}
+          PRIVATE_TERMS: ${{ secrets.QA_PRIVATE_TERMS }}
+        run: |
+          mkdir -p agent-output
+          node scripts/team/growth.mjs pack
+          QA_PRIVATE_TERMS="$PRIVATE_TERMS" node scripts/team/private-terms.mjs "$RUNNER_TEMP/terms.json" agent-output/change.patch agent-output/result.json
+          [ "$(jq '.hits | length' "$RUNNER_TEMP/terms.json")" = 0 ] || { echo "A private word is in the work. Nothing is handed over."; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        if: steps.collect.outputs.work == 'true'
+        with:
+          name: agent-output
+          path: agent-output
+
+  # The only job that can write. It contains no AI and runs none of the change.
+  publish:
+    name: Hand over
+    needs: work
+    if: needs.work.outputs.work == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-output
+          path: agent-output
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.work.outputs.ref || github.event.repository.default_branch }}
+          path: site
+          fetch-depth: 0
+      - run: node scripts/team/growth.mjs publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PULL: ${{ needs.work.outputs.pull }}
+          GROWTH_PATHS: ${{ vars.GROWTH_PATHS }}
