@@ -13,7 +13,7 @@ In Claude Code:
 /plugin install agentify-your-website@agentify-your-website
 ```
 
-Then say "Agentify my website". The [plugin](plugins/agentify-your-website/) copies QA, the Developer and Growth into your repository and walks you through the settings.
+Then say "Check my website" or "Agentify my website". The plugin first checks [fixed rules](plugins/agentify-your-website/skills/readiness-check/rules.md), on any system, and each step is also a [prompt to copy](prompts/). The [plugin](plugins/agentify-your-website/) copies QA, the Developer and Growth into your repository and walks you through the settings.
 
 ## The team
 

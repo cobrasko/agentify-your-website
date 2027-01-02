@@ -1,7 +1,7 @@
 {
   "name": "agentify-your-website",
-  "version": "0.1.0",
-  "description": "Sets up AI agents for a website that lives on GitHub: one checks every change, one builds what you approved, one writes a text a week. You merge.",
+  "version": "0.2.0",
+  "description": "Checks whether a website is ready, then sets up AI agents for one that lives on GitHub: one checks every change, one builds what you approved, one writes a text a week. You merge.",
   "author": { "name": "Constantin Arndt", "url": "https://carndt.de/?utm_source=claude-plugin" },
   "homepage": "https://carndt.de/copy/?utm_source=claude-plugin",
   "repository": "https://github.com/cobrasko/agentify-your-website",

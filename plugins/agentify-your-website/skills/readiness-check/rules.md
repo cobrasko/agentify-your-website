@@ -1,4 +1,4 @@
-# Readiness rules (draft)
+# Readiness rules
 
 Each finding names the rule, what was seen, on which page and one concrete change.
 Levels: **stop** (fix first), **fix**, **nice**. "Seen from outside" works for any system, also WordPress and Shopify. A rule that could not be checked is reported as "not checked", never as passed.

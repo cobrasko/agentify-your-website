@@ -11,7 +11,7 @@ Talk in the user's language and in plain words. Explain each technical word once
 
 ## 1. Check that it fits
 
-Find out before you change anything:
+Find out before you change anything. Offer the skill `readiness-check` first if the website was never checked.
 
 - The website's code is in a GitHub repository that belongs to the user's personal account. In an organisation the Developer never starts. Pages that live only in the database of a shop or site builder cannot be changed by these agents.
 - The agents run in GitHub Actions on Claude. They need a Claude subscription.

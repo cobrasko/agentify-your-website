@@ -1,6 +1,6 @@
 # Agentify your website
 
-Sets up AI agents for a website whose code is on GitHub. QA checks every change. The Developer builds what you approved. Growth writes one text a week. Nothing goes live until you merge it.
+First checks whether your website is ready, on any system. Then sets up AI agents for a website whose code is on GitHub. QA checks every change. The Developer builds what you approved. Growth writes one text a week. Nothing goes live until you merge it.
 
 **Early version.** The setup was tried locally on a test website. The workflows have not yet run on GitHub in this form.
 
@@ -13,14 +13,23 @@ In Claude Code:
 /plugin install agentify-your-website@agentify-your-website
 ```
 
-Then say: "Agentify my website."
+Then say "Check my website" or "Agentify my website". The steps work alone or together:
+
+| Skill | Does |
+| --- | --- |
+| readiness-check | Checks fixed [rules](skills/readiness-check/rules.md) and writes a report |
+| readiness-fix | Fixes one finding, as code or as clicks for your system |
+| readiness-decide | Agentify, stay or rebuild, with fitting [tools](skills/readiness-decide/tools.md) |
+| agentify-your-website | Sets up the agents |
+
+Without the plugin, copy the [prompts](../../prompts/).
 
 ## You need
 
-A GitHub repository of your own with the website's code. A Claude subscription, because the agents run on Claude. Use counts against your subscription and your GitHub Actions minutes.
+The check needs only your address. For the agents: a GitHub repository of your own with the website's code. A Claude subscription, because the agents run on Claude. Use counts against your subscription and your GitHub Actions minutes.
 
 ## What it does with your data
 
-The setup copies files into your repository. It overwrites nothing, sends nothing and never asks for your key. Once switched on, the agents send the content of your repository and the texts of issues and pull requests to Anthropic through your own GitHub Actions. Growth also searches the web.
+The check opens your website from your computer and changes nothing. The setup copies files into your repository. It overwrites nothing, sends nothing and never asks for your key. Once switched on, the agents send the content of your repository and the texts of issues and pull requests to Anthropic through your own GitHub Actions. Growth also searches the web.
 
 Made by [carndt.de](https://carndt.de/?utm_source=claude-plugin).
