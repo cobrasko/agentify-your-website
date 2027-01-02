@@ -92,7 +92,7 @@ const add = (rule, result, seen) => findings.push({ rule, result, seen });
 const home = await get(start);
 if (!home.ok) {
   add('F1', 'failed', home.status ? `${start} answers ${home.status}` : `${start} could not be opened: ${home.error}`);
-  for (const rule of ['F2', 'F3', 'F4', 'U1', 'U2', 'U4', 'A2', 'A3', 'C1']) add(rule, 'not checked', 'the home page did not open');
+  for (const rule of ['F2', 'F3', 'F4', 'U1', 'U2', 'U4', 'U5', 'A2', 'A3', 'C1']) add(rule, 'not checked', 'the home page did not open');
 } else {
   const origin = new URL(home.url).origin;
   add('F1', home.url.startsWith('https:') ? 'passed' : 'failed', `${home.url} answers ${home.status}`);
@@ -124,7 +124,7 @@ if (!home.ok) {
   }
 
   if (!pages.length) {
-    for (const rule of ['F2', 'U1', 'U2', 'U4', 'A2', 'A3']) add(rule, 'not checked', 'no HTML page could be read');
+    for (const rule of ['F2', 'U1', 'U2', 'U4', 'U5', 'A2', 'A3']) add(rule, 'not checked', 'no HTML page could be read');
   } else {
     const where = (list) => list.map((p) => p.path).join(', ');
     // Hidden subpages are often on purpose, such as a privacy page. Only a hidden home page fails for sure.
@@ -146,6 +146,9 @@ if (!home.ok) {
     rule('U1', [...readable.filter((p) => !p.title || /^(home|startseite|untitled)$/i.test(p.title)), ...repeated('title')], 'title missing, vague or used twice', 'every page has its own title');
     rule('U2', [...readable.filter((p) => !p.description), ...repeated('description')], 'description missing or used twice', 'every page has its own description');
     rule('U4', readable.filter((p) => p.h1 !== 1), 'not exactly one main heading', 'one main heading per page');
+    // Text in the HTML is not proof that prices are there too, so the script never passes U5.
+    if (empty.length) add('U5', 'failed', `almost no text without JavaScript on ${where(empty)}`);
+    else add('U5', 'not checked', 'text is in the HTML; open the main pages with JavaScript off and look for content and prices');
     rule('A2', readable.filter((p) => p.fields), 'form fields without a label', 'no unlabelled field seen');
     rule('A3', readable.filter((p) => p.noAlt), 'images without alt', 'no image without alt seen');
   }

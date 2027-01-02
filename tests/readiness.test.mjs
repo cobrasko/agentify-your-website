@@ -35,6 +35,7 @@ test('a sound page passes', async () => {
   });
   for (const rule of ['F2', 'F3', 'F4', 'U1', 'U2', 'U4', 'A2', 'A3']) assert.equal(found[rule].result, 'passed', `${rule}: ${found[rule].seen}`);
   assert.equal(found.F1.result, 'failed', 'plain http');
+  assert.equal(found.U5.result, 'not checked');
 });
 
 test('problems are found and hidden subpages are only asked about', async () => {
@@ -50,6 +51,7 @@ test('problems are found and hidden subpages are only asked about', async () => 
 test('a page built by JavaScript is not reported as passed', async () => {
   const found = await check({ '/': '<html><head><title>App</title><meta name="description" content="x"></head><body><div id="root"></div><script src="a.js"></script></body></html>' });
   for (const rule of ['U1', 'U4', 'A2', 'A3']) assert.notEqual(found[rule].result, 'passed', rule);
+  assert.equal(found.U5.result, 'failed');
 });
 
 test('the prompts match the skills', () => {

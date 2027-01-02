@@ -7,7 +7,7 @@ Talk in the user's language and in plain words. Change nothing on the website.
 1. Ask for the address, and what the website should get them (enquiries, orders, readers).
 2. Open the home page, /robots.txt, the sitemap and up to seven pages from the menu. If you cannot open pages, say so first and ask for the text.
 A finding with the result `ask` may be on purpose: ask before you count it.
-3. Judge U3 and A1 by opening the pages. For A4 ask for the result of https://pagespeed.web.dev/. Ask for all "you answer" rules in one message.
+3. Judge U3 and A1 by opening the pages. For U5 read the HTML as it arrives, without running JavaScript, or ask the user to open their most important page with JavaScript switched off and say whether content and prices are still there. For A4 ask for the result of https://pagespeed.web.dev/. Ask for all "you answer" rules in one message.
 4. Write `readiness-report.md` as one text: date, address, then the findings sorted by level (stop, fix, nice). For each: rule ID, what was seen, on which page and one concrete change, with the new text ready to copy where it is a text. Then what passed, in one line, and what was not checked and why.
 5. Offer the next step: the prompt "fix" for a finding, "decide" for the recommendation.
 
@@ -35,6 +35,9 @@ Levels: **stop** (fix first), **fix**, **nice**. "Seen from outside" works for a
 | U2 | nice | Every page has its own description, not a list of keywords | outside | [Google](https://developers.google.com/search/docs/appearance/snippet) |
 | U3 | fix | What you offer, prices and contact are text, not only pictures or PDF | outside, judged by Claude | |
 | U4 | nice | One clear main heading per page | outside | [Google](https://developers.google.com/search/docs/appearance/title-link) |
+| U5 | fix | Main content and prices are in the HTML without JavaScript | outside (empty pages), judged with JavaScript off | [Google](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [Vercel, December 2024](https://vercel.com/blog/the-rise-of-the-ai-crawler) |
+
+Why U5: not all bots run JavaScript. Vercel measured that most AI crawlers, among them those of OpenAI and Anthropic, did not. If it fails, have the content rendered on the server or built into the page.
 
 No rule asks for llms.txt: [Google does not use it](https://developers.google.com/search/docs/appearance/ai-features).
 
@@ -46,6 +49,8 @@ No rule asks for llms.txt: [Google does not use it](https://developers.google.co
 | A2 | fix | Every form field has a label | outside | [W3C](https://www.w3.org/WAI/tutorials/forms/labels/) |
 | A3 | fix | Every image has an `alt`, empty for decoration | outside | [W3C](https://www.w3.org/WAI/tutorials/images/) |
 | A4 | fix | Loading 2.5 s or less, reaction 200 ms or less, layout shift 0.1 or less (75th percentile) | PageSpeed Insights | [web.dev](https://web.dev/articles/vitals) |
+
+WebMCP, a way for a site to offer actions to agents, is worth watching and trying small. [web.dev](https://web.dev/articles/ai-agent-site-ux) names it. There is no rule for it.
 
 ## 4. Is it measured?
 
